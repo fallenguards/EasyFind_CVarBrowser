@@ -1,0 +1,26 @@
+local _, ns = ...
+if GetLocale() ~= "deDE" then return end
+local L = ns.L
+
+L["EXT_NAME"] = "CVar-Browser"
+L["EXT_DESC"] = "Finde jede Konsolenvariable des Spiels über ihren Namen oder ihre Beschreibung und ändere sie direkt in ihrer Zeile."
+L["LABEL"] = "CVars"
+L["SUBTEXT"] = "%s = %s"
+L["SUBTEXT_CHANGED"] = "%s = %s (Standard %s)"
+L["VALUE"] = "Wert"
+L["DEFAULT"] = "Standard"
+L["EDIT_PROMPT"] = "Neuer Wert für %s (Standard %s)"
+L["RESET"] = "Auf Standard zurücksetzen (%s)"
+L["COPY_LINE"] = "Ihre /console-Zeile zeigen"
+L["COPY_PROMPT"] = "Mit Strg+C kopieren und dann in den Chat oder ein Makro einfügen."
+L["CHANGED_BY"] = "Zuletzt geändert von %s"
+L["BY_YOU"] = "dir, in EasyFind"
+L["BY_SETTINGS"] = "dem Einstellungsfenster des Spiels"
+L["BY_CONSOLE"] = "einem /console-Befehl"
+L["BY_GAME"] = "dem Spiel"
+L["HINT_SWITCH"] = "Ein- oder ausschalten"
+L["HINT_TYPE"] = "Wert eingeben"
+L["HINT_COPY"] = "Ihre /console-Zeile zeigen"
+L["TT_READONLY"] = "Das Spiel erlaubt nicht, diese zu ändern."
+L["TT_SECURE"] = "Addons können diese nicht ändern. Ihre /console-Zeile, im Chat eingegeben, kann es."
+L["TT_UNIT_TEXT"] = "Ändere diese im Einstellungsfenster des Spiels. Ändert ein Addon sie, zeigen die Einheitenfenster des Spiels Fehler."

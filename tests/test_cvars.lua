@@ -1,0 +1,219 @@
+-- CVars.lua against a stand-in game and EasyFind API: which variables become
+-- rows, their names, words, controls and subtext, what a change records, and
+-- who changed what. Run: lua tests/test_cvars.lua
+local ROOT = (arg and arg[0] or ""):match("^(.-)tests[/\\]") or "./"
+
+local pass, fail = 0, 0
+local function check(name, fn)
+    local ok, err = pcall(fn)
+    if ok then pass = pass + 1 else fail = fail + 1 io.write("FAIL ", name, "\n  ", tostring(err), "\n") end
+end
+local function eq(a, b, what)
+    if a ~= b then error((what or "") .. ": expected " .. tostring(b) .. ", got " .. tostring(a), 2) end
+end
+
+-- The game: four variables, a debug one, a command, and one in the Settings window.
+local cvars = {
+    nameplateMaxDistance = { "60", "60" },
+    autoLootDefault = { "0", "0" },
+    cameraDistanceMaxZoomFactor = { "2.600000", "1.900000" },
+    trackedQuests = { "\1\2", "" },
+    lockedThing = { "1", "1", locked = true },
+    secureThing = { "0", "0", secure = true },
+    statusText = { "1", "0" },
+    debugDraw = { "0", "0" },
+}
+local commands = {
+    { command = "nameplateMaxDistance", help = "Distance nameplates show at", category = 4, commandType = 0 },
+    { command = "autoLootDefault", help = "Automatically loot items", category = 4, commandType = 0 },
+    { command = "cameraDistanceMaxZoomFactor", help = "", category = 1, commandType = 0 },
+    { command = "trackedQuests", help = "", category = 4, commandType = 0 },
+    { command = "lockedThing", help = "", category = 4, commandType = 0 },
+    { command = "secureThing", help = "", category = 4, commandType = 0 },
+    { command = "statusText", help = "", category = 4, commandType = 0 },
+    { command = "debugDraw", help = "", category = 0, commandType = 0 },
+    { command = "reloadui", help = "", category = 4, commandType = 1 },
+}
+local combat, errors = false, {}
+local traceNow = ""
+
+local env = setmetatable({}, { __index = _G })
+env.Enum = { ConsoleCommandType = { Cvar = 0 }, ConsoleCategory = { Debug = 0, Graphics = 1, Gm = 8, Net = 6, Sound = 7, Combat = 3 } }
+env.ConsoleGetAllCommands = function() return commands end
+env.C_CVar = {
+    GetCVarInfo = function(name)
+        local c = cvars[name]
+        if not c then return nil end
+        return c[1], c[2], false, false, c.locked or false, c.secure or false, false
+    end,
+    SetCVar = function(name, value)
+        local c = cvars[name]
+        if not c or c.secure then error("refused") end
+        c[1] = tostring(value)
+    end,
+}
+env.SetCVar = env.C_CVar.SetCVar
+env.ConsoleExec = function() end
+env.Settings = { GetSetting = function(name) return name == "autoLootDefault" and {} or nil end }
+env.InCombatLockdown = function() return combat end
+env.UIErrorsFrame = { AddMessage = function(_, text) errors[#errors + 1] = text end }
+env.ERR_NOT_IN_COMBAT = "You can't do that while in combat"
+env.GetLocale = function() return "enUS" end
+env.canaccessvalue = function() return true end
+env.debugstack = function() return traceNow end
+env.time = function() return 1000 end
+env.hooksecurefunc = function(a, b, c)
+    if type(a) == "table" then
+        local orig = a[b]
+        a[b] = function(...) orig(...) c(...) end
+    else
+        local orig = env[a]
+        env[a] = function(...) orig(...) b(...) end
+    end
+end
+local eventFrame
+env.CreateFrame = function()
+    eventFrame = { RegisterEvent = function() end, SetScript = function(self, _, fn) self.fn = fn end }
+    return eventFrame
+end
+
+local registered = { providers = {} }
+local repaints = 0
+local dialog
+env.EasyFind = { API = {
+    VERSION = 1, MINOR = 16,
+    RegisterExtension = function(def) registered.extension = def end,
+    RegisterSearchProvider = function(def) registered.providers[def.key] = def end,
+    RefreshRowDecorations = function() repaints = repaints + 1 end,
+    ShowDialog = function(opts) dialog = opts end,
+} }
+
+local ns = {}
+for _, file in ipairs({ "Locales/enUS.lua", "CVars.lua" }) do
+    assert(loadfile(ROOT .. file, "t", env))("EasyFind_CVarBrowser", ns)
+end
+eventFrame.fn(eventFrame, "ADDON_LOADED", "EasyFind_CVarBrowser")
+local provider = registered.providers.cvars
+local rows = provider.rows()
+local byCVar = {}
+for _, row in ipairs(rows) do byCVar[row.cvar] = row end
+
+check("names_readAsWords", function()
+    eq(ns.Words("nameplateMaxDistance"), "Nameplate Max Distance")
+    eq(ns.Words("MSAAQuality"), "MSAA Quality")
+    eq(ns.Words("test_cameraDynamicPitch"), "Test Camera Dynamic Pitch")
+    eq(ns.Words("raidFramesDisplayAggroHighlight"), "Raid Frames Display Aggro Highlight")
+end)
+
+check("values_readAsAPersonWritesThem", function()
+    eq(ns.Shown("2.600000"), "2.6")
+    eq(ns.Shown("1.000000"), "1")
+    eq(ns.Shown("60"), "60")
+    eq(ns.Same("1.000000", "1"), true)
+    eq(ns.Same("abc", "abd"), false)
+end)
+
+check("rows_areTheGamesVariables_withoutItsOwnTools", function()
+    eq(byCVar.debugDraw, nil, "debug category left out")
+    eq(byCVar.reloadui, nil, "a command is no variable")
+    eq(byCVar.trackedQuests, nil, "binary bookkeeping left out")
+    eq(byCVar.nameplateMaxDistance.name, "Nameplate Max Distance")
+end)
+
+check("aRow_answersToItsNameHelpAndCategory", function()
+    local words = byCVar.cameraDistanceMaxZoomFactor.keywordsLower
+    eq(words[1], "cameradistancemaxzoomfactor")
+    eq(words[2], "graphics", "the category's word")
+    eq(byCVar.nameplateMaxDistance.keywordsLower[2], "distance nameplates show at", "the game's help text")
+end)
+
+check("aSettingsWindowVariable_answersOnlyUnderItsScope", function()
+    local row = byCVar.autoLootDefault
+    eq(row.scopedName, true)
+    eq(#row.keywordsLower, 1, "its name alone outside the scope")
+end)
+
+check("controls_byValue", function()
+    eq(byCVar.autoLootDefault.control.kind, "check", "0 or 1 is a switch")
+    eq(byCVar.nameplateMaxDistance.control.kind, "button", "a number is typed")
+    eq(byCVar.lockedThing.control, nil, "locked: none")
+    eq(byCVar.secureThing.control, nil, "secure: none")
+    eq(byCVar.statusText.control, nil, "the unit frames' text: the game's Settings sets it")
+end)
+
+check("subtext_saysTheValue_andTheDefaultWhenChanged", function()
+    eq(byCVar.nameplateMaxDistance.searchCommandDesc, "nameplateMaxDistance = 60")
+    eq(byCVar.cameraDistanceMaxZoomFactor.searchCommandDesc, "cameraDistanceMaxZoomFactor = 2.6 (default 1.9)")
+end)
+
+check("theScopesList_isWhatIsChanged", function()
+    eq(provider.browse(byCVar.cameraDistanceMaxZoomFactor), true)
+    eq(provider.browse(byCVar.nameplateMaxDistance), false)
+end)
+
+check("aSwitch_writesAndRecordsThePlayer", function()
+    local control = byCVar.autoLootDefault.control
+    control.set(true)
+    eq(cvars.autoLootDefault[1], "1")
+    eq(control.get(), true)
+    eq(EasyFindCVarBrowserDB, nil, "kept in the addon's env")
+    eq(env.EasyFindCVarBrowserDB.changedBy.autolootdefault.by, "!you")
+end)
+
+check("aTypedValue_isWritten_andTheSubtextFollows", function()
+    byCVar.nameplateMaxDistance.control.press()
+    eq(dialog.editBoxDefault, "60")
+    dialog.onAccept("41")
+    eq(cvars.nameplateMaxDistance[1], "41")
+    eq(byCVar.nameplateMaxDistance.searchCommandDesc, "nameplateMaxDistance = 41 (default 60)")
+end)
+
+check("inAFight_nothingIsWritten", function()
+    combat = true
+    byCVar.autoLootDefault.control.set(false)
+    combat = false
+    eq(cvars.autoLootDefault[1], "1", "unchanged")
+    eq(errors[#errors], env.ERR_NOT_IN_COMBAT)
+end)
+
+check("reset_isOfferedOnlyWhenChanged", function()
+    local menu = provider.menu(byCVar.cameraDistanceMaxZoomFactor)
+    eq(menu[1].label, "Reset to default (1.9)")
+    menu[1].onClick()
+    eq(cvars.cameraDistanceMaxZoomFactor[1], "1.900000")
+    eq(#provider.menu(byCVar.cameraDistanceMaxZoomFactor), 1, "the /console line alone once at its default")
+end)
+
+check("anotherAddonsChange_isBlamedOnItsFolder", function()
+    traceNow = '[string "@Interface/AddOns/Blizzard_SharedXMLBase/CvarUtil.lua"]:13: in function\n'
+        .. '[string "@Interface/AddOns/SomePlates/Core.lua"]:88: in main chunk'
+    env.SetCVar("nameplateMaxDistance", "50")
+    eq(env.EasyFindCVarBrowserDB.changedBy.nameplatemaxdistance.by, "SomePlates")
+    eq(byCVar.nameplateMaxDistance.searchCommandDesc, "nameplateMaxDistance = 50 (default 60)", "the row follows")
+end)
+
+check("theGamesSettingsAndConsole_areNamed", function()
+    eq(ns.Blame('[string "@Interface/AddOns/Blizzard_Settings_Shared/Panel.lua"]:1: in function'), "!settings")
+    eq(ns.Blame('[string "@Interface/AddOns/Blizzard_UnitFrame/Frame.lua"]:1: in function'), "!game")
+    traceNow = '[string "@Interface/AddOns/Blizzard_ChatFrameBase/SlashCommands.lua"]:5: in function'
+    env.ConsoleExec("nameplateMaxDistance 45")
+    eq(env.EasyFindCVarBrowserDB.changedBy.nameplatemaxdistance.by, "!console")
+end)
+
+check("theTooltip_saysWhoChangedIt", function()
+    local lines = {}
+    local tip = { SetText = function(_, t) lines[#lines + 1] = t end, AddLine = function(_, t) lines[#lines + 1] = t end,
+                  AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. " " .. b end }
+    eq(provider.tooltip(byCVar.nameplateMaxDistance, tip), true)
+    eq(lines[1], "nameplateMaxDistance")
+    eq(lines[#lines], "Last changed by a /console command")
+end)
+
+check("aLockedRow_showsItsConsoleLine", function()
+    provider.select(byCVar.secureThing)
+    eq(dialog.editBoxDefault, "/console secureThing 0")
+    eq(provider.hint(byCVar.secureThing).click, "Show its /console line")
+end)
+
+io.write(string.format("%d passed, %d failed\n", pass, fail))
+os.exit(fail == 0 and 0 or 1)

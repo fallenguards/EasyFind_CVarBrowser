@@ -1,0 +1,26 @@
+local _, ns = ...
+if GetLocale() ~= "frFR" then return end
+local L = ns.L
+
+L["EXT_NAME"] = "Explorateur de CVars"
+L["EXT_DESC"] = "Trouvez n'importe quelle variable de console du jeu par son nom ou sa description et modifiez-la sur sa ligne."
+L["LABEL"] = "CVars"
+L["SUBTEXT"] = "%s = %s"
+L["SUBTEXT_CHANGED"] = "%s = %s (par défaut %s)"
+L["VALUE"] = "Valeur"
+L["DEFAULT"] = "Par défaut"
+L["EDIT_PROMPT"] = "Nouvelle valeur pour %s (par défaut %s)"
+L["RESET"] = "Rétablir la valeur par défaut (%s)"
+L["COPY_LINE"] = "Afficher sa ligne /console"
+L["COPY_PROMPT"] = "Copiez-la avec Ctrl+C, puis collez-la dans le chat ou une macro."
+L["CHANGED_BY"] = "Modifiée en dernier par %s"
+L["BY_YOU"] = "vous, dans EasyFind"
+L["BY_SETTINGS"] = "la fenêtre des options du jeu"
+L["BY_CONSOLE"] = "une commande /console"
+L["BY_GAME"] = "le jeu"
+L["HINT_SWITCH"] = "Activer ou désactiver"
+L["HINT_TYPE"] = "Saisir une valeur"
+L["HINT_COPY"] = "Afficher sa ligne /console"
+L["TT_READONLY"] = "Le jeu ne permet pas de modifier celle-ci."
+L["TT_SECURE"] = "Les addons ne peuvent pas modifier celle-ci. Sa ligne /console tapée dans le chat le peut."
+L["TT_UNIT_TEXT"] = "Modifiez celle-ci dans la fenêtre des options du jeu. Quand un addon la modifie, les cadres d'unité du jeu affichent des erreurs."

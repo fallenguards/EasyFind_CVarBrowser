@@ -1,0 +1,26 @@
+local _, ns = ...
+if GetLocale() ~= "ptBR" then return end
+local L = ns.L
+
+L["EXT_NAME"] = "Navegador de CVars"
+L["EXT_DESC"] = "Encontre qualquer variável de console do jogo pelo nome ou pela descrição e altere-a na própria linha."
+L["LABEL"] = "CVars"
+L["SUBTEXT"] = "%s = %s"
+L["SUBTEXT_CHANGED"] = "%s = %s (padrão %s)"
+L["VALUE"] = "Valor"
+L["DEFAULT"] = "Padrão"
+L["EDIT_PROMPT"] = "Novo valor para %s (padrão %s)"
+L["RESET"] = "Restaurar o padrão (%s)"
+L["COPY_LINE"] = "Mostrar sua linha de /console"
+L["COPY_PROMPT"] = "Copie com Ctrl+C e cole no chat ou em uma macro."
+L["CHANGED_BY"] = "Alterada por último por %s"
+L["BY_YOU"] = "você, no EasyFind"
+L["BY_SETTINGS"] = "a janela de configurações do jogo"
+L["BY_CONSOLE"] = "um comando /console"
+L["BY_GAME"] = "o jogo"
+L["HINT_SWITCH"] = "Ligar ou desligar"
+L["HINT_TYPE"] = "Digitar um valor"
+L["HINT_COPY"] = "Mostrar sua linha de /console"
+L["TT_READONLY"] = "O jogo não permite alterar esta."
+L["TT_SECURE"] = "Addons não podem alterar esta. Sua linha de /console digitada no chat pode."
+L["TT_UNIT_TEXT"] = "Altere esta na janela de configurações do jogo. Quando um addon a altera, os quadros de unidade do jogo mostram erros."

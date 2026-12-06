@@ -1,0 +1,26 @@
+local _, ns = ...
+if GetLocale() ~= "koKR" then return end
+local L = ns.L
+
+L["EXT_NAME"] = "CVar 브라우저"
+L["EXT_DESC"] = "게임의 콘솔 변수를 이름이나 설명으로 찾아 해당 줄에서 바로 바꿉니다."
+L["LABEL"] = "CVar"
+L["SUBTEXT"] = "%s = %s"
+L["SUBTEXT_CHANGED"] = "%s = %s (기본값 %s)"
+L["VALUE"] = "값"
+L["DEFAULT"] = "기본값"
+L["EDIT_PROMPT"] = "%s의 새 값 (기본값 %s)"
+L["RESET"] = "기본값으로 초기화 (%s)"
+L["COPY_LINE"] = "/console 명령줄 보기"
+L["COPY_PROMPT"] = "Ctrl+C로 복사한 뒤 대화창이나 매크로에 붙여 넣으세요."
+L["CHANGED_BY"] = "마지막 변경: %s"
+L["BY_YOU"] = "나 (EasyFind에서)"
+L["BY_SETTINGS"] = "게임 설정 창"
+L["BY_CONSOLE"] = "/console 명령"
+L["BY_GAME"] = "게임"
+L["HINT_SWITCH"] = "켜기 또는 끄기"
+L["HINT_TYPE"] = "값 입력"
+L["HINT_COPY"] = "/console 명령줄 보기"
+L["TT_READONLY"] = "게임에서 이 값은 바꿀 수 없습니다."
+L["TT_SECURE"] = "애드온은 이 값을 바꿀 수 없습니다. 대화창에 /console 명령줄을 입력하면 바꿀 수 있습니다."
+L["TT_UNIT_TEXT"] = "이 값은 게임 설정 창에서 바꾸세요. 애드온이 바꾸면 게임의 유닛 프레임에 오류가 납니다."

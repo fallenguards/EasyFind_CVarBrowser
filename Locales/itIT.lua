@@ -1,0 +1,26 @@
+local _, ns = ...
+if GetLocale() ~= "itIT" then return end
+local L = ns.L
+
+L["EXT_NAME"] = "Esploratore CVar"
+L["EXT_DESC"] = "Trova qualsiasi variabile di console del gioco per nome o descrizione e cambiala nella sua riga."
+L["LABEL"] = "CVar"
+L["SUBTEXT"] = "%s = %s"
+L["SUBTEXT_CHANGED"] = "%s = %s (predefinito %s)"
+L["VALUE"] = "Valore"
+L["DEFAULT"] = "Predefinito"
+L["EDIT_PROMPT"] = "Nuovo valore per %s (predefinito %s)"
+L["RESET"] = "Ripristina il predefinito (%s)"
+L["COPY_LINE"] = "Mostra la sua riga /console"
+L["COPY_PROMPT"] = "Copiala con Ctrl+C, poi incollala nella chat o in una macro."
+L["CHANGED_BY"] = "Modificata l'ultima volta da %s"
+L["BY_YOU"] = "te, in EasyFind"
+L["BY_SETTINGS"] = "la finestra delle impostazioni del gioco"
+L["BY_CONSOLE"] = "un comando /console"
+L["BY_GAME"] = "il gioco"
+L["HINT_SWITCH"] = "Attiva o disattiva"
+L["HINT_TYPE"] = "Scrivi un valore"
+L["HINT_COPY"] = "Mostra la sua riga /console"
+L["TT_READONLY"] = "Il gioco non permette di cambiare questa."
+L["TT_SECURE"] = "Gli addon non possono cambiare questa. La sua riga /console scritta in chat può farlo."
+L["TT_UNIT_TEXT"] = "Cambia questa nella finestra delle impostazioni del gioco. Quando un addon la cambia, i riquadri delle unità del gioco mostrano errori."

@@ -1,0 +1,26 @@
+local _, ns = ...
+if GetLocale() ~= "zhCN" then return end
+local L = ns.L
+
+L["EXT_NAME"] = "CVar 浏览器"
+L["EXT_DESC"] = "按名称或说明查找游戏的任意控制台变量，并直接在其所在行修改。"
+L["LABEL"] = "CVar"
+L["SUBTEXT"] = "%s = %s"
+L["SUBTEXT_CHANGED"] = "%s = %s（默认 %s）"
+L["VALUE"] = "值"
+L["DEFAULT"] = "默认"
+L["EDIT_PROMPT"] = "%s 的新值（默认 %s）"
+L["RESET"] = "恢复默认值（%s）"
+L["COPY_LINE"] = "显示其 /console 命令行"
+L["COPY_PROMPT"] = "按 Ctrl+C 复制，然后粘贴到聊天框或宏中。"
+L["CHANGED_BY"] = "最近修改者：%s"
+L["BY_YOU"] = "你（在 EasyFind 中）"
+L["BY_SETTINGS"] = "游戏设置窗口"
+L["BY_CONSOLE"] = "一条 /console 命令"
+L["BY_GAME"] = "游戏"
+L["HINT_SWITCH"] = "开启或关闭"
+L["HINT_TYPE"] = "输入数值"
+L["HINT_COPY"] = "显示其 /console 命令行"
+L["TT_READONLY"] = "游戏不允许修改此项。"
+L["TT_SECURE"] = "插件无法修改此项。在聊天框输入其 /console 命令行可以修改。"
+L["TT_UNIT_TEXT"] = "请在游戏设置窗口中修改此项。插件修改它时，游戏的单位框体会报错。"
