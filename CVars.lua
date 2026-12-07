@@ -165,6 +165,8 @@ end
 
 -- ==== rows =====================================================================
 
+-- A switch for 0 or 1; else a box to type in, with arrows stepping a
+-- whole number by 1 (the game keeps no range for these, so no slider).
 local function Control(row, value, default, blocked)
     if blocked or not CONTROLS then return nil end
     if IsSwitch(value, default) then
@@ -172,13 +174,10 @@ local function Control(row, value, default, blocked)
                  get = function() return (Info(row.cvar)) == "1" end,
                  set = function(on) Write(row.cvar, on and "1" or "0") end }
     end
-    return { kind = "button", press = function() EditValue(row) end }
-end
-
--- A variable the game's Settings window holds already has EasyFind's row
--- there: this one answers only under @cvar and to its own name.
-local function InSettings(cvar)
-    return Settings and Settings.GetSetting and Settings.GetSetting(cvar) ~= nil
+    local whole = value:find("^%-?%d+$") and default:find("^%-?%d+$")
+    return { kind = "input", step = whole and 1 or nil,
+             get = function() return ns.Shown((Info(row.cvar))) end,
+             set = function(text) Write(row.cvar, text or "") end }
 end
 
 local function Build()
@@ -198,13 +197,11 @@ local function Build()
                 local name = ns.Words(cvar)
                 local row = { name = name, nameLower = slower(name), cvar = cvar, help = help,
                               searchCommandDesc = ns.Subtext(cvar, value, default) }
+                -- Beside EasyFind's row for the game's setting of it, this
+                -- one drops (its cvar, API MINOR 16).
                 local words = { slower(cvar) }
-                if InSettings(cvar) then
-                    row.scopedName = true
-                else
-                    if help ~= "" then words[#words + 1] = slower(help) end
-                    words[#words + 1] = CATEGORY_WORDS[info.category]
-                end
+                if help ~= "" then words[#words + 1] = slower(help) end
+                words[#words + 1] = CATEGORY_WORDS[info.category]
                 row.keywords, row.keywordsLower = words, words
                 row.control = Control(row, value, default, blocked)
                 out[#out + 1] = row

@@ -12,7 +12,7 @@ globals = {
 
 read_globals = {
     -- WoW API
-    "C_CVar", "C_Console", "ConsoleGetAllCommands", "ConsoleExec", "SetCVar", "Enum", "Settings",
+    "C_CVar", "C_Console", "ConsoleGetAllCommands", "ConsoleExec", "SetCVar", "Enum",
     "InCombatLockdown", "UIErrorsFrame", "ERR_NOT_IN_COMBAT", "CreateFrame", "GetLocale", "hooksecurefunc",
     "debugstack", "canaccessvalue", "time",
 }

@@ -11,11 +11,11 @@ Retail, WoW Forever, Classic Era, TBC Anniversary and Mists Classic.
 ## What it does
 
 - Type a few words in the search bar, such as "camera distance" or "nameplate", and the matching variables show up beside EasyFind's other results. Each one is found by the words in its name and by the game's own description of it.
-- A variable that is either on or off has a switch on its row. For any other value, click the row and type the new one.
+- A variable that is either on or off has a switch on its row. Any other has a box on its row: click it, type the new value and press Enter. Whole numbers also have arrows that step them by 1.
 - Each row shows the variable's current value, and its default once you have changed it.
 - Type @cvar to list every variable that is not at its default. Type after it to search all of them.
 - A row's tooltip holds the game's description, the value and the default. For a change made while the extension is on, it also says who made it: you, the game's Settings window, a /console command, or the addon that set it.
 - Right-click a row to reset it to its default, or to see its /console line, ready to copy into chat or a macro.
 - Variables the game does not let addons change show their value and their /console line, with the reason on hover.
-- Variables the game's Settings window already shows stay in EasyFind's own settings results, and come up here under @cvar.
+- A variable the game's Settings window already shows is listed once: where EasyFind's own row for that setting is in your results, the variable's row is left out.
 - Nothing can be changed during a fight.

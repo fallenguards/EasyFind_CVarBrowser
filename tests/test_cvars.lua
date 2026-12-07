@@ -12,7 +12,7 @@ local function eq(a, b, what)
     if a ~= b then error((what or "") .. ": expected " .. tostring(b) .. ", got " .. tostring(a), 2) end
 end
 
--- The game: four variables, a debug one, a command, and one in the Settings window.
+-- The game: its variables, a debug one, a binary one and a command.
 local cvars = {
     nameplateMaxDistance = { "60", "60" },
     autoLootDefault = { "0", "0" },
@@ -54,7 +54,6 @@ env.C_CVar = {
 }
 env.SetCVar = env.C_CVar.SetCVar
 env.ConsoleExec = function() end
-env.Settings = { GetSetting = function(name) return name == "autoLootDefault" and {} or nil end }
 env.InCombatLockdown = function() return combat end
 env.UIErrorsFrame = { AddMessage = function(_, text) errors[#errors + 1] = text end }
 env.ERR_NOT_IN_COMBAT = "You can't do that while in combat"
@@ -127,15 +126,16 @@ check("aRow_answersToItsNameHelpAndCategory", function()
     eq(byCVar.nameplateMaxDistance.keywordsLower[2], "distance nameplates show at", "the game's help text")
 end)
 
-check("aSettingsWindowVariable_answersOnlyUnderItsScope", function()
-    local row = byCVar.autoLootDefault
-    eq(row.scopedName, true)
-    eq(#row.keywordsLower, 1, "its name alone outside the scope")
+check("everyRow_saysWhichVariableItIs", function()
+    eq(byCVar.autoLootDefault.cvar, "autoLootDefault", "EasyFind drops it beside its own Auto Loot row")
+    eq(byCVar.autoLootDefault.scopedName, nil)
 end)
 
 check("controls_byValue", function()
     eq(byCVar.autoLootDefault.control.kind, "check", "0 or 1 is a switch")
-    eq(byCVar.nameplateMaxDistance.control.kind, "button", "a number is typed")
+    eq(byCVar.nameplateMaxDistance.control.kind, "input", "a number is typed")
+    eq(byCVar.nameplateMaxDistance.control.step, 1, "a whole number steps by 1")
+    eq(byCVar.cameraDistanceMaxZoomFactor.control.step, nil, "a fraction has no arrows")
     eq(byCVar.lockedThing.control, nil, "locked: none")
     eq(byCVar.secureThing.control, nil, "secure: none")
     eq(byCVar.statusText.control, nil, "the unit frames' text: the game's Settings sets it")
@@ -161,9 +161,9 @@ check("aSwitch_writesAndRecordsThePlayer", function()
 end)
 
 check("aTypedValue_isWritten_andTheSubtextFollows", function()
-    byCVar.nameplateMaxDistance.control.press()
-    eq(dialog.editBoxDefault, "60")
-    dialog.onAccept("41")
+    local control = byCVar.nameplateMaxDistance.control
+    eq(control.get(), "60", "the box shows the value")
+    control.set("41")
     eq(cvars.nameplateMaxDistance[1], "41")
     eq(byCVar.nameplateMaxDistance.searchCommandDesc, "nameplateMaxDistance = 41 (default 60)")
 end)
