@@ -11,6 +11,7 @@ L["LABEL"] = "CVars"
 
 L["SUBTEXT"] = "%s = %s"
 L["SUBTEXT_CHANGED"] = "%s = %s (default %s)"
+L["SUBTEXT_DEFAULT"] = "%s (default %s)"
 L["VALUE"] = "Value"
 L["DEFAULT"] = "Default"
 L["EDIT_PROMPT"] = "New value for %s (default %s)"

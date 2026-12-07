@@ -7,6 +7,7 @@ L["EXT_DESC"] = "Trouvez n'importe quelle variable de console du jeu par son nom
 L["LABEL"] = "CVars"
 L["SUBTEXT"] = "%s = %s"
 L["SUBTEXT_CHANGED"] = "%s = %s (par défaut %s)"
+L["SUBTEXT_DEFAULT"] = "%s (par défaut %s)"
 L["VALUE"] = "Valeur"
 L["DEFAULT"] = "Par défaut"
 L["EDIT_PROMPT"] = "Nouvelle valeur pour %s (par défaut %s)"

@@ -7,6 +7,7 @@ L["EXT_DESC"] = "Находите любую консольную перемен
 L["LABEL"] = "CVar"
 L["SUBTEXT"] = "%s = %s"
 L["SUBTEXT_CHANGED"] = "%s = %s (по умолчанию %s)"
+L["SUBTEXT_DEFAULT"] = "%s (по умолчанию %s)"
 L["VALUE"] = "Значение"
 L["DEFAULT"] = "По умолчанию"
 L["EDIT_PROMPT"] = "Новое значение для %s (по умолчанию %s)"

@@ -7,6 +7,7 @@ L["EXT_DESC"] = "按名称或说明查找游戏的任意控制台变量，并直
 L["LABEL"] = "CVar"
 L["SUBTEXT"] = "%s = %s"
 L["SUBTEXT_CHANGED"] = "%s = %s（默认 %s）"
+L["SUBTEXT_DEFAULT"] = "%s（默认 %s）"
 L["VALUE"] = "值"
 L["DEFAULT"] = "默认"
 L["EDIT_PROMPT"] = "%s 的新值（默认 %s）"

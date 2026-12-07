@@ -74,9 +74,15 @@ local function IsSwitch(value, default)
     return (value == "0" or value == "1") and (default == "0" or default == "1")
 end
 
-function ns.Subtext(cvar, value, default)
-    if ns.Same(value, default) then return sformat(L["SUBTEXT"], cvar, ns.Shown(value)) end
-    return sformat(L["SUBTEXT_CHANGED"], cvar, ns.Shown(value), ns.Shown(default))
+-- Under the name: the variable, and its value where no control on the row
+-- shows it already; the default once it is off it.
+function ns.Subtext(cvar, value, default, shownOnRow)
+    local changed = not ns.Same(value, default)
+    if shownOnRow then
+        return changed and sformat(L["SUBTEXT_DEFAULT"], cvar, ns.Shown(default)) or cvar
+    end
+    if changed then return sformat(L["SUBTEXT_CHANGED"], cvar, ns.Shown(value), ns.Shown(default)) end
+    return sformat(L["SUBTEXT"], cvar, ns.Shown(value))
 end
 
 -- ==== who changed it ===========================================================
@@ -107,7 +113,7 @@ local function Refresh(cvar)
     if not row then return end
     local value, default = Info(row.cvar)
     if value == nil then return end
-    row.searchCommandDesc = ns.Subtext(row.cvar, value, default)
+    row.searchCommandDesc = ns.Subtext(row.cvar, value, default, row.control ~= nil)
     if API.RefreshRowDecorations then API.RefreshRowDecorations() end
 end
 
@@ -195,8 +201,7 @@ local function Build()
             if value and not value:find("[%z\1-\8\11\12\14-\31]") then
                 local help = type(info.help) == "string" and info.help or ""
                 local name = ns.Words(cvar)
-                local row = { name = name, nameLower = slower(name), cvar = cvar, help = help,
-                              searchCommandDesc = ns.Subtext(cvar, value, default) }
+                local row = { name = name, nameLower = slower(name), cvar = cvar, help = help }
                 -- Beside EasyFind's row for the game's setting of it, this
                 -- one drops (its cvar, API MINOR 16).
                 local words = { slower(cvar) }
@@ -204,6 +209,7 @@ local function Build()
                 words[#words + 1] = CATEGORY_WORDS[info.category]
                 row.keywords, row.keywordsLower = words, words
                 row.control = Control(row, value, default, blocked)
+                row.searchCommandDesc = ns.Subtext(cvar, value, default, row.control ~= nil)
                 out[#out + 1] = row
                 byName[slower(cvar)] = row
             end

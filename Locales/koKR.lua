@@ -7,6 +7,7 @@ L["EXT_DESC"] = "게임의 콘솔 변수를 이름이나 설명으로 찾아 해
 L["LABEL"] = "CVar"
 L["SUBTEXT"] = "%s = %s"
 L["SUBTEXT_CHANGED"] = "%s = %s (기본값 %s)"
+L["SUBTEXT_DEFAULT"] = "%s (기본값 %s)"
 L["VALUE"] = "값"
 L["DEFAULT"] = "기본값"
 L["EDIT_PROMPT"] = "%s의 새 값 (기본값 %s)"
