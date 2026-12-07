@@ -22,6 +22,7 @@ local cvars = {
     secureThing = { "0", "0", secure = true },
     statusText = { "1", "0" },
     debugDraw = { "0", "0" },
+    gxMaximize = { "0", "1" },
 }
 local commands = {
     { command = "nameplateMaxDistance", help = "Distance nameplates show at", category = 4, commandType = 0 },
@@ -32,6 +33,7 @@ local commands = {
     { command = "secureThing", help = "", category = 4, commandType = 0 },
     { command = "statusText", help = "", category = 4, commandType = 0 },
     { command = "debugDraw", help = "", category = 0, commandType = 0 },
+    { command = "gxMaximize", help = "", category = 1, commandType = 0 },
     { command = "reloadui", help = "", category = 4, commandType = 1 },
 }
 local combat, errors = false, {}
@@ -95,7 +97,10 @@ eventFrame.fn(eventFrame, "ADDON_LOADED", "EasyFind_CVarBrowser")
 local provider = registered.providers.cvars
 local rows = provider.rows()
 local byCVar = {}
-for _, row in ipairs(rows) do byCVar[row.cvar] = row end
+local resetRow
+for _, row in ipairs(rows) do
+    if row.cvar then byCVar[row.cvar] = row else resetRow = row end
+end
 
 check("names_readAsWords", function()
     eq(ns.Words("nameplateMaxDistance"), "Nameplate Max Distance")
@@ -177,12 +182,54 @@ check("inAFight_nothingIsWritten", function()
     eq(errors[#errors], env.ERR_NOT_IN_COMBAT)
 end)
 
-check("reset_isOfferedOnlyWhenChanged", function()
+check("reset_isOfferedOnlyWhenChanged_andCanBeUndone", function()
     local menu = provider.menu(byCVar.cameraDistanceMaxZoomFactor)
     eq(menu[1].label, "Reset to default (1.9)")
+    dialog = nil
     menu[1].onClick()
+    eq(dialog, nil, "one variable: no box")
     eq(cvars.cameraDistanceMaxZoomFactor[1], "1.900000")
-    eq(#provider.menu(byCVar.cameraDistanceMaxZoomFactor), 1, "the /console line alone once at its default")
+    menu = provider.menu(byCVar.cameraDistanceMaxZoomFactor)
+    eq(menu[1].label, "Undo reset (was 2.6)", "the value it replaced")
+    menu[1].onClick()
+    eq(cvars.cameraDistanceMaxZoomFactor[1], "2.600000", "set back")
+    eq(provider.menu(byCVar.cameraDistanceMaxZoomFactor)[1].label, "Reset to default (1.9)")
+end)
+
+check("theWindowsVariables_askBeforeAReset", function()
+    dialog = nil
+    provider.menu(byCVar.gxMaximize)[1].onClick()
+    eq(cvars.gxMaximize[1], "0", "nothing yet")
+    eq(dialog.acceptText, "Reset to default (1)")
+    dialog.onAccept()
+    eq(cvars.gxMaximize[1], "1")
+end)
+
+check("theResetAllRow_leadsTheScopesList", function()
+    eq(rows[1], resetRow, "first")
+    eq(provider.browse(resetRow), true)
+    eq(provider.tooltip(resetRow, {}), false)
+    eq(provider.menu(resetRow), nil)
+    eq(provider.hint(resetRow), "Asks before it changes anything")
+    eq(resetRow.keywordsLower[2], "reset cvars", "typing reset cvars finds it")
+end)
+
+check("resetAll_asksWithTheCount_thenPutsEveryChangeableOneBack", function()
+    dialog = nil
+    provider.select(resetRow)
+    -- Off default and changeable: cameraDistanceMaxZoomFactor, autoLootDefault, nameplateMaxDistance.
+    -- statusText is the game's Settings', secureThing the game's own.
+    eq(dialog.acceptText, "Reset 3 CVars")
+    eq(cvars.autoLootDefault[1], "1", "nothing before the button")
+    dialog.onAccept()
+    eq(cvars.cameraDistanceMaxZoomFactor[1], "1.900000")
+    eq(cvars.autoLootDefault[1], "0")
+    eq(cvars.nameplateMaxDistance[1], "60")
+    eq(cvars.statusText[1], "1", "left to the game's Settings")
+    eq(provider.menu(byCVar.nameplateMaxDistance)[1].label, "Undo reset (was 41)", "each one can be undone")
+    dialog = nil
+    provider.select(resetRow)
+    eq(dialog.single, true, "nothing left: it says so")
 end)
 
 check("anotherAddonsChange_isBlamedOnItsFolder", function()

@@ -37,6 +37,8 @@ local db
 local rows, byName = nil, {}
 local pending = {}      -- who changed what before the saved data loaded
 local writing = false   -- our own write: the player's, never another addon's
+local quiet = false     -- a reset of many: one repaint after, not one each
+local undo = {}         -- lowered cvar -> its value before a reset, this session
 
 -- ==== values ===================================================================
 
@@ -114,7 +116,7 @@ local function Refresh(cvar)
     local value, default = Info(row.cvar)
     if value == nil then return end
     row.searchCommandDesc = ns.Subtext(row.cvar, value, default, row.control ~= nil)
-    if API.RefreshRowDecorations then API.RefreshRowDecorations() end
+    if not quiet and API.RefreshRowDecorations then API.RefreshRowDecorations() end
 end
 
 local function Heard(cvar, viaConsole)
@@ -169,6 +171,67 @@ local function ShowLine(row)
                      editBoxDefault = sformat("/console %s %s", row.cvar, ns.Shown(value)) })
 end
 
+-- ==== back to the default =====================================================
+
+-- The display device's variables (graphics API, window, monitor,
+-- resolution): a wrong value can leave the game's window unusable.
+local function DrawsTheWindow(cvar) return slower(cvar):find("^gx") ~= nil end
+
+local function ResetRow(row)
+    local value, default, blocked = Info(row.cvar)
+    if value == nil or blocked or ns.Same(value, default) then return end
+    local function Go()
+        if Write(row.cvar, default) then undo[slower(row.cvar)] = value end
+    end
+    if not DrawsTheWindow(row.cvar) then return Go() end
+    API.ShowDialog({ text = sformat(L["RESET_GX_PROMPT"], row.cvar, ns.Shown(default)),
+                     acceptText = sformat(L["RESET"], ns.Shown(default)), onAccept = Go })
+end
+
+-- Every variable addons may change that is off its default: { row, value, default }.
+local function OffDefault(list)
+    local out = {}
+    for i = 1, #list do
+        local row = list[i]
+        if row.cvar then
+            local value, default, blocked = Info(row.cvar)
+            if value ~= nil and not blocked and not ns.Same(value, default) then
+                out[#out + 1] = { row, value, default }
+            end
+        end
+    end
+    return out
+end
+
+local function NotInFight()
+    if not InCombatLockdown() then return true end
+    UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, 0.1, 0.1)
+    return false
+end
+
+local function ResetAll(list)
+    if not NotInFight() then return end
+    local count = #OffDefault(list)
+    if count == 0 then
+        API.ShowDialog({ text = L["RESET_ALL_NONE"], single = true })
+        return
+    end
+    API.ShowDialog({
+        text = L["RESET_ALL_PROMPT"], acceptText = sformat(L["RESET_ALL_BUTTON"], count),
+        onAccept = function()
+            if not NotInFight() then return end
+            quiet = true
+            for _, item in ipairs(OffDefault(list)) do
+                local row, value, default = item[1], item[2], item[3]
+                if Write(row.cvar, default) then undo[slower(row.cvar)] = value end
+            end
+            quiet = false
+            if API.RefreshRowDecorations then API.RefreshRowDecorations() end
+        end,
+    })
+end
+ns.ResetAll = ResetAll
+
 -- ==== rows =====================================================================
 
 -- A switch for 0 or 1; else a box to type in, with arrows stepping a
@@ -186,8 +249,14 @@ local function Control(row, value, default, blocked)
              set = function(text) Write(row.cvar, text or "") end }
 end
 
+local RESET_WORDS = { "reset cvars", "reset all cvars", "cvar defaults", "default cvars" }
+
 local function Build()
-    local out = {}
+    -- First, so @cvar with nothing typed opens on it.
+    local resetWords = { slower(L["RESET_ALL"]) }
+    for i = 1, #RESET_WORDS do resetWords[#resetWords + 1] = RESET_WORDS[i] end
+    local out = { { name = L["RESET_ALL"], nameLower = slower(L["RESET_ALL"]), resetAll = true,
+                    keywords = resetWords, keywordsLower = resetWords } }
     byName = {}
     local list = GetAllCommands() or {}
     for i = 1, #list do
@@ -220,6 +289,7 @@ local function Build()
 end
 
 local function Changed(row)
+    if row.resetAll then return true end
     local value, default = Info(row.cvar)
     return value ~= nil and not ns.Same(value, default)
 end
@@ -233,6 +303,7 @@ local function ByLine(entry)
 end
 
 local function Tooltip(row, tooltip)
+    if row.resetAll then return false end
     local value, default, blocked = Info(row.cvar)
     if value == nil then return false end
     tooltip:SetText(row.cvar, 1, 1, 1)
@@ -251,18 +322,26 @@ local function Tooltip(row, tooltip)
 end
 
 local function Menu(row)
+    if row.resetAll then return nil end
     local value, default, blocked = Info(row.cvar)
     if value == nil then return nil end
     local out = {}
     if not blocked and not ns.Same(value, default) then
         out[#out + 1] = { kind = "action", label = sformat(L["RESET"], ns.Shown(default)),
-                          onClick = function() Write(row.cvar, default) end }
+                          onClick = function() ResetRow(row) end }
+    end
+    -- The value a reset replaced, while it still stands at the default.
+    local was = undo[slower(row.cvar)]
+    if was and not blocked and ns.Same(value, default) and not ns.Same(was, default) then
+        out[#out + 1] = { kind = "action", label = sformat(L["UNDO_RESET"], ns.Shown(was)),
+                          onClick = function() if Write(row.cvar, was) then undo[slower(row.cvar)] = nil end end }
     end
     out[#out + 1] = { kind = "action", label = L["COPY_LINE"], onClick = function() ShowLine(row) end }
     return out
 end
 
 local function Hint(row)
+    if row.resetAll then return L["RESET_ALL_HINT"] end
     local _, _, blocked = Info(row.cvar)
     if blocked then return { click = L["HINT_COPY"] } end
     if row.control and row.control.kind == "check" then return { click = L["HINT_SWITCH"], alt = L["HINT_TYPE"] } end
@@ -272,6 +351,7 @@ end
 -- A click without a control: the value box, or its /console line where
 -- addons cannot change it.
 local function Select(row)
+    if row.resetAll then return ResetAll(rows or {}) end
     local _, _, blocked = Info(row.cvar)
     if blocked then ShowLine(row) else EditValue(row) end
 end

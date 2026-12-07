@@ -76,11 +76,13 @@ else
     Check(provider ~= nil and provider.extension == "cvars" and provider.lowResults == true,
         "its rows, found by plain search")
     local rows = provider and provider.rows() or {}
-    Check(#rows == 1 and rows[1].name == "Auto Loot Default", "one row per variable, by its words")
+    Check(#rows == 2 and rows[1].resetAll and rows[2].name == "Auto Loot Default",
+        "the reset-all row, then one row per variable, by its words")
+    local row = rows[2]
     if mode == "oldapi" then
-        Check(rows[1] and rows[1].control == nil, "no control for an EasyFind without them: a click types a value")
+        Check(row and row.control == nil, "no control for an EasyFind without them: a click types a value")
     else
-        Check(rows[1] and rows[1].control and rows[1].control.kind == "check", "a switch on the row")
+        Check(row and row.control and row.control.kind == "check", "a switch on the row")
     end
     Check(#printed == 0, "nothing printed at load")
 end
