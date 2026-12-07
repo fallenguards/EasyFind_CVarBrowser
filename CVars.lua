@@ -64,6 +64,11 @@ function ns.Same(a, b)
     return a == b
 end
 
+-- Off its default; one the game gives no default never is.
+function ns.IsChanged(value, default)
+    return value ~= nil and default ~= nil and not ns.Same(value, default)
+end
+
 -- value, default, and why it cannot be changed here (nil when it can).
 local function Info(cvar)
     local ok, value, default, _, _, locked, secure, readOnly = pcall(GetCVarInfo, cvar)
@@ -80,7 +85,7 @@ end
 -- Under the name: the variable, and its value where no control on the row
 -- shows it already; the default once it is off it.
 function ns.Subtext(cvar, value, default, shownOnRow)
-    local changed = not ns.Same(value, default)
+    local changed = ns.IsChanged(value, default)
     if shownOnRow then
         return changed and sformat(L["SUBTEXT_DEFAULT"], cvar, ns.Shown(default)) or cvar
     end
@@ -160,7 +165,8 @@ local function EditValue(row)
     local value, default, blocked = Info(row.cvar)
     if value == nil or blocked then return end
     API.ShowDialog({
-        text = sformat(L["EDIT_PROMPT"], row.cvar, ns.Shown(default)),
+        text = default and sformat(L["EDIT_PROMPT"], row.cvar, ns.Shown(default))
+            or sformat(L["EDIT_PROMPT_NO_DEFAULT"], row.cvar),
         hasEditBox = true, editBoxDefault = ns.Shown(value),
         onAccept = function(typed) Write(row.cvar, typed or "") end,
     })
@@ -180,7 +186,7 @@ local function DrawsTheWindow(cvar) return slower(cvar):find("^gx") ~= nil end
 
 local function ResetRow(row)
     local value, default, blocked = Info(row.cvar)
-    if value == nil or blocked or ns.Same(value, default) then return end
+    if blocked or not ns.IsChanged(value, default) then return end
     local function Go()
         if Write(row.cvar, default) then undo[slower(row.cvar)] = value end
     end
@@ -196,7 +202,7 @@ local function OffDefault(list)
         local row = list[i]
         if row.cvar then
             local value, default, blocked = Info(row.cvar)
-            if value ~= nil and not blocked and not ns.Same(value, default) then
+            if not blocked and ns.IsChanged(value, default) then
                 out[#out + 1] = { row, value, default }
             end
         end
@@ -244,7 +250,7 @@ local function Control(row, value, default, blocked)
                  get = function() return (Info(row.cvar)) == "1" end,
                  set = function(on) Write(row.cvar, on and "1" or "0") end }
     end
-    local whole = value:find("^%-?%d+$") and default:find("^%-?%d+$")
+    local whole = value:find("^%-?%d+$") and (default == nil or default:find("^%-?%d+$"))
     return { kind = "input", step = whole and 1 or nil,
              get = function() return ns.Shown((Info(row.cvar))) end,
              set = function(text) Write(row.cvar, text or "") end }
@@ -291,7 +297,7 @@ end
 
 local function Changed(row)
     local value, default = Info(row.cvar)
-    return value ~= nil and not ns.Same(value, default)
+    return ns.IsChanged(value, default)
 end
 
 -- @cvar is a search kept to CVar rows: with nothing typed it lists none.
@@ -334,7 +340,7 @@ local function Tooltip(row, tooltip)
     if row.help ~= "" then tooltip:AddLine(row.help, 1, 0.82, 0, true) end
     tooltip:AddLine(" ")
     tooltip:AddDoubleLine(L["VALUE"], ns.Shown(value), 0.7, 0.7, 0.7, 1, 1, 1)
-    tooltip:AddDoubleLine(L["DEFAULT"], ns.Shown(default), 0.7, 0.7, 0.7, 1, 1, 1)
+    if default ~= nil then tooltip:AddDoubleLine(L["DEFAULT"], ns.Shown(default), 0.7, 0.7, 0.7, 1, 1, 1) end
     local by = ByLine(db and db.changedBy[slower(row.cvar)] or pending[slower(row.cvar)])
     if by then tooltip:AddLine(by, 0.7, 0.7, 0.7, true) end
     if blocked then
@@ -350,7 +356,7 @@ local function Menu(row)
     local value, default, blocked = Info(row.cvar)
     if value == nil then return nil end
     local out = {}
-    if not blocked and not ns.Same(value, default) then
+    if not blocked and ns.IsChanged(value, default) then
         out[#out + 1] = { kind = "action", label = sformat(L["RESET"], ns.Shown(default)),
                           onClick = function() ResetRow(row) end }
     end

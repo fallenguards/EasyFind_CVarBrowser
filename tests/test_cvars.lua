@@ -23,6 +23,7 @@ local cvars = {
     statusText = { "1", "0" },
     debugDraw = { "0", "0" },
     gxMaximize = { "0", "1" },
+    noDefaultThing = { "5" },
 }
 local commands = {
     { command = "nameplateMaxDistance", help = "Distance nameplates show at", category = 4, commandType = 0 },
@@ -34,6 +35,7 @@ local commands = {
     { command = "statusText", help = "", category = 4, commandType = 0 },
     { command = "debugDraw", help = "", category = 0, commandType = 0 },
     { command = "gxMaximize", help = "", category = 1, commandType = 0 },
+    { command = "noDefaultThing", help = "", category = 4, commandType = 0 },
     { command = "reloadui", help = "", category = 4, commandType = 1 },
 }
 local combat, errors = false, {}
@@ -147,6 +149,25 @@ check("controls_byValue", function()
     eq(byCVar.lockedThing.control, nil, "locked: none")
     eq(byCVar.secureThing.control, nil, "secure: none")
     eq(byCVar.statusText.control, nil, "the unit frames' text: the game's Settings sets it")
+end)
+
+-- One the game gives no default (2026-12-07: the index stopped on it): a box
+-- to type in, never off its default, so never reset (the Changed page and
+-- Reset all checks below leave it out too).
+check("noDefault_aBoxToTypeIn_neverReset", function()
+    local row = byCVar.noDefaultThing
+    eq(row.control.kind, "input")
+    eq(row.control.step, 1, "a whole number still steps")
+    eq(row.searchCommandDesc, "noDefaultThing", "no default to name")
+    eq(#provider.menu(row), 1, "its console line only")
+    dialog = nil
+    provider.select(row)
+    eq(dialog.text, "New value for noDefaultThing")
+    local lines = {}
+    local tip = { SetText = function() end, AddLine = function() end,
+                  AddDoubleLine = function(_, a) lines[#lines + 1] = a end }
+    provider.tooltip(row, tip)
+    eq(table.concat(lines, ","), "Value", "no Default line")
 end)
 
 check("subtext_namesTheVariable_andTheDefaultWhenChanged", function()
