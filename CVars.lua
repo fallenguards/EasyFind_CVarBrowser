@@ -253,10 +253,10 @@ end
 local RESET_WORDS = { "reset cvars", "reset all cvars", "cvar defaults", "default cvars" }
 
 local function Build()
-    -- @cvar with nothing typed opens on it (leads, API MINOR 16).
+    -- First: the Changed page lists it over the CVars off their default.
     local resetWords = { slower(L["RESET_ALL"]) }
     for i = 1, #RESET_WORDS do resetWords[#resetWords + 1] = RESET_WORDS[i] end
-    local out = { { name = L["RESET_ALL"], nameLower = slower(L["RESET_ALL"]), resetAll = true, leads = true,
+    local out = { { name = L["RESET_ALL"], nameLower = slower(L["RESET_ALL"]), resetAll = true,
                     keywords = resetWords, keywordsLower = resetWords } }
     byName = {}
     local list = GetAllCommands() or {}
@@ -290,10 +290,33 @@ local function Build()
 end
 
 local function Changed(row)
-    if row.resetAll then return true end
     local value, default = Info(row.cvar)
     return value ~= nil and not ns.Same(value, default)
 end
+
+-- @cvar is a search kept to CVar rows: with nothing typed it lists none.
+local function Browse() return false end
+
+-- @cvar changed (or @cvar @changed): the CVars off their default, the
+-- reset-all row over them.
+local CHANGED_WORDS = { "changed", "modified", "custom", "nondefault" }
+local changedPages
+local function Pages()
+    if changedPages then return changedPages end
+    local words = { slower(L["PAGE_CHANGED"]) }
+    for i = 1, #CHANGED_WORDS do words[#words + 1] = CHANGED_WORDS[i] end
+    changedPages = { { title = L["PAGE_CHANGED"], words = words, rows = function()
+        local list = rows or Build()
+        local out = {}
+        for i = 1, #list do
+            local row = list[i]
+            if row.resetAll or Changed(row) then out[#out + 1] = row end
+        end
+        return out
+    end } }
+    return changedPages
+end
+ns.Pages = Pages
 
 local function ByLine(entry)
     if not entry then return nil end
@@ -365,7 +388,7 @@ API.RegisterSearchProvider({
     key = KEY, label = L["LABEL"], extension = KEY, category = "CVar", icon = ICON,
     words = { "cvar", "cvars", "console" }, aliases = { "cvar", "cvars" }, lowResults = true,
     rows = function() return rows or Build() end,
-    browse = Changed, select = Select, tooltip = Tooltip, menu = Menu, hint = Hint,
+    browse = Browse, pages = Pages, select = Select, tooltip = Tooltip, menu = Menu, hint = Hint,
 })
 
 -- ==== saved data and the game's own changes ===================================

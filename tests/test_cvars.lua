@@ -155,9 +155,22 @@ check("subtext_namesTheVariable_andTheDefaultWhenChanged", function()
     eq(byCVar.lockedThing.searchCommandDesc, "lockedThing = 1", "no control: the value under the name")
 end)
 
-check("theScopesList_isWhatIsChanged", function()
-    eq(provider.browse(byCVar.cameraDistanceMaxZoomFactor), true)
+check("theScope_isASearch_listingNothingUntilTyped", function()
+    eq(provider.browse(byCVar.cameraDistanceMaxZoomFactor), false)
     eq(provider.browse(byCVar.nameplateMaxDistance), false)
+    eq(provider.browse(resetRow), false)
+end)
+
+check("theChangedPage_listsTheCVarsOffTheirDefault", function()
+    local page = provider.pages()[1]
+    eq(page.title, "Changed")
+    eq(page.words[1], "changed")
+    local listed = page.rows()
+    eq(listed[1], resetRow, "the reset-all row over them")
+    local names = {}
+    for i = 2, #listed do names[#names + 1] = listed[i].cvar end
+    table.sort(names)
+    eq(table.concat(names, ","), "cameraDistanceMaxZoomFactor,gxMaximize,statusText", "only the CVars off their default")
 end)
 
 check("aSwitch_writesAndRecordsThePlayer", function()
@@ -208,10 +221,8 @@ check("theWindowsVariables_askBeforeAReset", function()
     eq(cvars.gxMaximize[1], "1")
 end)
 
-check("theResetAllRow_leadsTheScopesList", function()
+check("theResetAllRow_leadsTheChangedPage", function()
     eq(rows[1], resetRow, "first")
-    eq(resetRow.leads, true, "and it leads the @cvar list, which sorts by name")
-    eq(provider.browse(resetRow), true)
     eq(provider.tooltip(resetRow, {}), false)
     eq(provider.menu(resetRow), nil)
     eq(provider.hint(resetRow), "Asks before it changes anything")
