@@ -44,7 +44,8 @@ local undo = {}         -- lowered cvar -> its value before a reset, this sessio
 
 -- "nameplateMaxDistance" -> "Nameplate Max Distance".
 function ns.Words(cvar)
-    local s = cvar:gsub("_", " "):gsub("(%l)(%u)", "%1 %2"):gsub("(%u)(%u%l)", "%1 %2"):gsub("(%a)(%d)", "%1 %2")
+    -- A lone letter keeps its number ("_v2" -> "V2").
+    local s = cvar:gsub("_", " "):gsub("(%l)(%u)", "%1 %2"):gsub("(%u)(%u%l)", "%1 %2"):gsub("(%a%a)(%d)", "%1 %2")
     return (s:gsub("(%a)(%w*)", function(first, rest) return supper(first) .. rest end))
 end
 

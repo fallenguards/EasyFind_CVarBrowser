@@ -107,6 +107,9 @@ check("names_readAsWords", function()
     eq(ns.Words("MSAAQuality"), "MSAA Quality")
     eq(ns.Words("test_cameraDynamicPitch"), "Test Camera Dynamic Pitch")
     eq(ns.Words("raidFramesDisplayAggroHighlight"), "Raid Frames Display Aggro Highlight")
+    eq(ns.Words("floatingCombatTextCombatDamageDirectionalOffset_v2"),
+        "Floating Combat Text Combat Damage Directional Offset V2", "a lone letter keeps its number")
+    eq(ns.Words("graphicsQuality2"), "Graphics Quality 2")
 end)
 
 check("values_readAsAPersonWritesThem", function()
