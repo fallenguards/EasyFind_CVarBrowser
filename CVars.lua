@@ -252,10 +252,10 @@ end
 local RESET_WORDS = { "reset cvars", "reset all cvars", "cvar defaults", "default cvars" }
 
 local function Build()
-    -- First, so @cvar with nothing typed opens on it.
+    -- @cvar with nothing typed opens on it (leads, API MINOR 16).
     local resetWords = { slower(L["RESET_ALL"]) }
     for i = 1, #RESET_WORDS do resetWords[#resetWords + 1] = RESET_WORDS[i] end
-    local out = { { name = L["RESET_ALL"], nameLower = slower(L["RESET_ALL"]), resetAll = true,
+    local out = { { name = L["RESET_ALL"], nameLower = slower(L["RESET_ALL"]), resetAll = true, leads = true,
                     keywords = resetWords, keywordsLower = resetWords } }
     byName = {}
     local list = GetAllCommands() or {}

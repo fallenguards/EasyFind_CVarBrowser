@@ -207,6 +207,7 @@ end)
 
 check("theResetAllRow_leadsTheScopesList", function()
     eq(rows[1], resetRow, "first")
+    eq(resetRow.leads, true, "and it leads the @cvar list, which sorts by name")
     eq(provider.browse(resetRow), true)
     eq(provider.tooltip(resetRow, {}), false)
     eq(provider.menu(resetRow), nil)
