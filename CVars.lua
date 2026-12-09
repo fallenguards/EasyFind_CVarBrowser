@@ -392,6 +392,7 @@ API.RegisterExtension({
 })
 API.RegisterSearchProvider({
     key = KEY, label = L["LABEL"], extension = KEY, category = "CVar", icon = ICON,
+    catalog = true,
     words = { "cvar", "cvars", "console" }, aliases = { "cvar", "cvars" }, lowResults = true,
     rows = function() return rows or Build() end,
     browse = Browse, pages = Pages, select = Select, tooltip = Tooltip, menu = Menu, hint = Hint,
