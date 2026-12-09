@@ -2,7 +2,7 @@
 ## Title: EasyFind [CVar Browser]
 ## Notes: Find any of the game's console variables in EasyFind's search bar and change it on its row. Requires EasyFind.
 ## Author: justawower
-## Version: 0.1.0
+## Version: 0.1.1
 ## X-Curse-Project-ID: 1857612
 ## IconTexture: Interface\AddOns\EasyFind\textures\SpyglassMinimap
 ## Group: EasyFind

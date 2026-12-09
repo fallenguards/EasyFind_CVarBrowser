@@ -4,6 +4,13 @@ All notable changes to EasyFind: CVar Browser Extension are documented in this f
 
 ---
 
+## [0.1.1] - 2026-12-09
+
+### Changed
+- **Ranking**: CVar rows rank below a closer name in EasyFind 5.12.0 unless you typed theirs
+
+---
+
 ## [0.1.0] - 2026-12-08
 
 ### Added
