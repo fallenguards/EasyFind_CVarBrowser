@@ -38,7 +38,7 @@ local rows, byName = nil, {}
 local pending = {}      -- who changed what before the saved data loaded
 local writing = false   -- our own write: the player's, never another addon's
 local quiet = false     -- a reset of many: one repaint after, not one each
-local undo = {}         -- lowered cvar -> its value before a reset, this session
+local undo = {}         -- lowered cvar -> { was, now, pasted }: a reset or a paste, this session
 
 -- ==== values ===================================================================
 
@@ -188,7 +188,7 @@ local function ResetRow(row)
     local value, default, blocked = Info(row.cvar)
     if blocked or not ns.IsChanged(value, default) then return end
     local function Go()
-        if Write(row.cvar, default) then undo[slower(row.cvar)] = value end
+        if Write(row.cvar, default) then undo[slower(row.cvar)] = { was = value, now = default } end
     end
     if not DrawsTheWindow(row.cvar) then return Go() end
     API.ShowDialog({ text = sformat(L["RESET_GX_PROMPT"], row.cvar, ns.Shown(default)),
@@ -216,6 +216,18 @@ local function NotInFight()
     return false
 end
 
+-- Many at once, one repaint after: { row, value before, value to set } each.
+local function WriteMany(list, pasted)
+    if not NotInFight() then return end
+    quiet = true
+    for _, item in ipairs(list) do
+        local cvar = item[1].cvar
+        if Write(cvar, item[3]) then undo[slower(cvar)] = { was = item[2], now = item[3], pasted = pasted } end
+    end
+    quiet = false
+    if API.RefreshRowDecorations then API.RefreshRowDecorations() end
+end
+
 local function ResetAll(list)
     if not NotInFight() then return end
     local count = #OffDefault(list)
@@ -225,19 +237,81 @@ local function ResetAll(list)
     end
     API.ShowDialog({
         text = L["RESET_ALL_PROMPT"], acceptText = sformat(L["RESET_ALL_BUTTON"], count),
-        onAccept = function()
-            if not NotInFight() then return end
-            quiet = true
-            for _, item in ipairs(OffDefault(list)) do
-                local row, value, default = item[1], item[2], item[3]
-                if Write(row.cvar, default) then undo[slower(row.cvar)] = value end
-            end
-            quiet = false
-            if API.RefreshRowDecorations then API.RefreshRowDecorations() end
-        end,
+        onAccept = function() WriteMany(OffDefault(list)) end,
     })
 end
 ns.ResetAll = ResetAll
+
+-- ==== copied to another character or computer ==================================
+
+-- The game's own bookkeeping, a computer's hardware and an account's name
+-- stay behind, whichever way the line goes.
+local STAYS = { "^gx", "^hw", "^last", "^seen", "^account", "^portal", "^agent", "^engine", "^realm", "locale$",
+                "version", "^sound_output", "^sound_input", "^kiosk", "^currentgamemode", "^unlocked", "tutorial" }
+local function Travels(cvar)
+    local low = slower(cvar)
+    for i = 1, #STAYS do
+        if low:find(STAYS[i]) then return false end
+    end
+    return true
+end
+
+local COPY_HEAD = "EFCV1 "
+local function Escape(value)
+    return (value:gsub("[^%w%.%-_]", function(c) return sformat("%%%02X", c:byte()) end))
+end
+local function Unescape(text)
+    return (text:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end))
+end
+
+function ns.CopyLine(list)
+    local parts = {}
+    for _, item in ipairs(OffDefault(list)) do
+        local cvar = item[1].cvar
+        if Travels(cvar) then parts[#parts + 1] = cvar .. "=" .. Escape(item[2]) end
+    end
+    return #parts > 0 and COPY_HEAD .. table.concat(parts, ";") or nil
+end
+
+-- The line's variables that differ here and that addons may set, as
+-- { row, value here, value there }; nil for a text that is no such line.
+function ns.ReadLine(text)
+    local body = type(text) == "string" and text:match("^%s*" .. COPY_HEAD .. "(.-)%s*$")
+    if not body then return nil end
+    local out = {}
+    for cvar, raw in body:gmatch("([%w_%.]+)=([^;]*)") do
+        local row = byName[slower(cvar)]
+        if row and Travels(cvar) then
+            local value, _, blocked = Info(row.cvar)
+            local there = Unescape(raw)
+            if value and not blocked and not there:find("%c") and not ns.Same(value, there) then
+                out[#out + 1] = { row, value, there }
+            end
+        end
+    end
+    return out
+end
+
+-- EasyFind's box for a long text (its share codes'): ShowDialog's holds 128 letters.
+local function CodeBox()
+    return (API.MINOR or 0) >= 20 and EasyFind._ns and EasyFind._ns.ShowPasteDialog or nil
+end
+
+local function CopyAll()
+    local line = ns.CopyLine(rows or {})
+    if not line then return API.ShowDialog({ text = L["RESET_ALL_NONE"], single = true }) end
+    CodeBox()({ title = L["COPY_ALL"], hint = L["COPY_ALL_PROMPT"], acceptText = CLOSE, text = line })
+end
+
+local function PasteAll()
+    CodeBox()({ title = L["PASTE_ALL"], hint = L["PASTE_PROMPT"], acceptText = L["PASTE_READ"], onAccept = function(text)
+        local found = ns.ReadLine(text)
+        if not found then return API.ShowDialog({ text = L["PASTE_BAD"], single = true }) end
+        if #found == 0 then return API.ShowDialog({ text = L["PASTE_SAME"], single = true }) end
+        API.ShowDialog({ text = sformat(L["PASTE_CONFIRM"], #found), acceptText = sformat(L["PASTE_BUTTON"], #found),
+                         onAccept = function() WriteMany(found, true) end })
+    end })
+end
 
 -- ==== rows =====================================================================
 
@@ -258,12 +332,27 @@ end
 
 local RESET_WORDS = { "reset cvars", "reset all cvars", "cvar defaults", "default cvars" }
 
+-- The rows over the Changed page: what each does, and the words finding it.
+local ALL_ROWS = {
+    { label = "RESET_ALL", hint = "RESET_ALL_HINT", words = RESET_WORDS, run = function() ResetAll(rows or {}) end },
+    { label = "COPY_ALL", hint = "COPY_ALL_HINT", words = { "copy cvars", "export cvars", "share cvars" },
+      needsBox = true, run = CopyAll },
+    { label = "PASTE_ALL", hint = "RESET_ALL_HINT", words = { "paste cvars", "import cvars" },
+      needsBox = true, run = PasteAll },
+}
+
 local function Build()
-    -- First: the Changed page lists it over the CVars off their default.
-    local resetWords = { slower(L["RESET_ALL"]) }
-    for i = 1, #RESET_WORDS do resetWords[#resetWords + 1] = RESET_WORDS[i] end
-    local out = { { name = L["RESET_ALL"], nameLower = slower(L["RESET_ALL"]), resetAll = true,
-                    keywords = resetWords, keywordsLower = resetWords } }
+    -- First: the Changed page lists them over the CVars off their default.
+    local out = {}
+    for i = 1, #ALL_ROWS do
+        local all = ALL_ROWS[i]
+        if not all.needsBox or CodeBox() then
+            local name = L[all.label]
+            local words = { slower(name) }
+            for w = 1, #all.words do words[#words + 1] = all.words[w] end
+            out[#out + 1] = { name = name, nameLower = slower(name), all = all, keywords = words, keywordsLower = words }
+        end
+    end
     byName = {}
     local list = GetAllCommands() or {}
     for i = 1, #list do
@@ -304,7 +393,7 @@ end
 local function Browse() return false end
 
 -- @cvar changed (or @cvar @changed): the CVars off their default, the
--- reset-all row over them.
+-- rows for all of them on top.
 local CHANGED_WORDS = { "changed", "modified", "custom", "nondefault" }
 local changedPages
 local function Pages()
@@ -316,7 +405,7 @@ local function Pages()
         local out = {}
         for i = 1, #list do
             local row = list[i]
-            if row.resetAll or Changed(row) then out[#out + 1] = row end
+            if row.all or Changed(row) then out[#out + 1] = row end
         end
         return out
     end } }
@@ -333,7 +422,7 @@ local function ByLine(entry)
 end
 
 local function Tooltip(row, tooltip)
-    if row.resetAll then return false end
+    if row.all then return false end
     local value, default, blocked = Info(row.cvar)
     if value == nil then return false end
     tooltip:SetText(row.cvar, 1, 1, 1)
@@ -352,7 +441,7 @@ local function Tooltip(row, tooltip)
 end
 
 local function Menu(row)
-    if row.resetAll then return nil end
+    if row.all then return nil end
     local value, default, blocked = Info(row.cvar)
     if value == nil then return nil end
     local out = {}
@@ -360,18 +449,18 @@ local function Menu(row)
         out[#out + 1] = { kind = "action", label = sformat(L["RESET"], ns.Shown(default)),
                           onClick = function() ResetRow(row) end }
     end
-    -- The value a reset replaced, while it still stands at the default.
-    local was = undo[slower(row.cvar)]
-    if was and not blocked and ns.Same(value, default) and not ns.Same(was, default) then
-        out[#out + 1] = { kind = "action", label = sformat(L["UNDO_RESET"], ns.Shown(was)),
-                          onClick = function() if Write(row.cvar, was) then undo[slower(row.cvar)] = nil end end }
+    -- The value a reset or a paste replaced, while what it set still stands.
+    local last = undo[slower(row.cvar)]
+    if last and not blocked and ns.Same(value, last.now) and not ns.Same(last.was, last.now) then
+        out[#out + 1] = { kind = "action", label = sformat(L[last.pasted and "UNDO_PASTE" or "UNDO_RESET"], ns.Shown(last.was)),
+                          onClick = function() if Write(row.cvar, last.was) then undo[slower(row.cvar)] = nil end end }
     end
     out[#out + 1] = { kind = "action", label = L["COPY_LINE"], onClick = function() ShowLine(row) end }
     return out
 end
 
 local function Hint(row)
-    if row.resetAll then return L["RESET_ALL_HINT"] end
+    if row.all then return L[row.all.hint] end
     local _, _, blocked = Info(row.cvar)
     if blocked then return { click = L["HINT_COPY"] } end
     if row.control and row.control.kind == "check" then return { click = L["HINT_SWITCH"], alt = L["HINT_TYPE"] } end
@@ -381,7 +470,7 @@ end
 -- A click without a control: the value box, or its /console line where
 -- addons cannot change it.
 local function Select(row)
-    if row.resetAll then return ResetAll(rows or {}) end
+    if row.all then return row.all.run() end
     local _, _, blocked = Info(row.cvar)
     if blocked then ShowLine(row) else EditValue(row) end
 end

@@ -24,6 +24,9 @@ local cvars = {
     debugDraw = { "0", "0" },
     gxMaximize = { "0", "1" },
     noDefaultThing = { "5" },
+    chatStyle = { "im", "im" },
+    accountName = { "", "" },
+    lastCharacterIndex = { "0", "0" },
 }
 local commands = {
     { command = "nameplateMaxDistance", help = "Distance nameplates show at", category = 4, commandType = 0 },
@@ -36,6 +39,9 @@ local commands = {
     { command = "debugDraw", help = "", category = 0, commandType = 0 },
     { command = "gxMaximize", help = "", category = 1, commandType = 0 },
     { command = "noDefaultThing", help = "", category = 4, commandType = 0 },
+    { command = "chatStyle", help = "", category = 4, commandType = 0 },
+    { command = "accountName", help = "", category = 4, commandType = 0 },
+    { command = "lastCharacterIndex", help = "", category = 4, commandType = 0 },
     { command = "reloadui", help = "", category = 4, commandType = 1 },
 }
 local combat, errors = false, {}
@@ -84,12 +90,13 @@ local registered = { providers = {} }
 local repaints = 0
 local dialog
 env.EasyFind = { API = {
-    VERSION = 1, MINOR = 16,
+    VERSION = 1, MINOR = 25,
     RegisterExtension = function(def) registered.extension = def end,
     RegisterSearchProvider = function(def) registered.providers[def.key] = def end,
     RefreshRowDecorations = function() repaints = repaints + 1 end,
     ShowDialog = function(opts) dialog = opts end,
-} }
+}, _ns = { ShowPasteDialog = function(opts) dialog = opts end } }
+env.CLOSE = "Close"
 
 local ns = {}
 for _, file in ipairs({ "Locales/enUS.lua", "CVars.lua" }) do
@@ -99,10 +106,11 @@ eventFrame.fn(eventFrame, "ADDON_LOADED", "EasyFind_CVarBrowser")
 local provider = registered.providers.cvars
 local rows = provider.rows()
 local byCVar = {}
-local resetRow
+local allRows = {}
 for _, row in ipairs(rows) do
-    if row.cvar then byCVar[row.cvar] = row else resetRow = row end
+    if row.cvar then byCVar[row.cvar] = row else allRows[#allRows + 1] = row end
 end
+local resetRow, copyRow, pasteRow = allRows[1], allRows[2], allRows[3]
 
 check("names_readAsWords", function()
     eq(ns.Words("nameplateMaxDistance"), "Nameplate Max Distance")
@@ -188,8 +196,9 @@ check("theChangedPage_listsTheCVarsOffTheirDefault", function()
     eq(page.words[1], "changed")
     local listed = page.rows()
     eq(listed[1], resetRow, "the reset-all row over them")
+    eq(listed[2] == copyRow and listed[3] == pasteRow, true, "then copy and paste")
     local names = {}
-    for i = 2, #listed do names[#names + 1] = listed[i].cvar end
+    for i = 4, #listed do names[#names + 1] = listed[i].cvar end
     table.sort(names)
     eq(table.concat(names, ","), "cameraDistanceMaxZoomFactor,gxMaximize,statusText", "only the CVars off their default")
 end)
@@ -266,6 +275,47 @@ check("resetAll_asksWithTheCount_thenPutsEveryChangeableOneBack", function()
     dialog = nil
     provider.select(resetRow)
     eq(dialog.single, true, "nothing left: it says so")
+end)
+
+-- Copied here, pasted on another character: what differs is set after a
+-- question with the count, each one undone from its row.
+check("changedCVars_goToAnotherCharacterAsOneLine", function()
+    cvars.nameplateMaxDistance[1], cvars.chatStyle[1] = "41", "a b;c"
+    cvars.accountName[1], cvars.lastCharacterIndex[1], cvars.gxMaximize[1] = "me", "7", "0"
+    provider.select(copyRow)
+    local line = dialog.text
+    eq(line, "EFCV1 nameplateMaxDistance=41;chatStyle=a%20b%3Bc", "no account, bookkeeping or window, nothing locked")
+    cvars.nameplateMaxDistance[1], cvars.chatStyle[1] = "60", "im"
+    provider.select(pasteRow)
+    dialog.onAccept(line)
+    eq(dialog.acceptText, "Set CVars (2)", "asks first")
+    eq(cvars.nameplateMaxDistance[1], "60", "nothing before the button")
+    dialog.onAccept()
+    eq(cvars.nameplateMaxDistance[1], "41")
+    eq(cvars.chatStyle[1], "a b;c", "a value keeps its spaces and signs")
+    local menu = provider.menu(byCVar.nameplateMaxDistance)
+    local undoRow
+    for _, entry in ipairs(menu) do if entry.label == "Undo paste (was 60)" then undoRow = entry end end
+    undoRow.onClick()
+    eq(cvars.nameplateMaxDistance[1], "60")
+    cvars.chatStyle[1] = "im"
+end)
+
+check("aPastedLine_setsOnlyWhatTravels", function()
+    local function Paste(text)
+        provider.select(pasteRow)
+        dialog.onAccept(text)
+        return dialog
+    end
+    eq(Paste("hello").text, "That is not a line of copied CVars.")
+    eq(Paste("EFCV1 nameplateMaxDistance=60").text, "Every CVar in that line already has its value here.")
+    eq(#ns.ReadLine("EFCV1 gxMaximize=1;secureThing=1;lockedThing=0;accountName=x;unknownThing=1;statusText=0"), 0,
+        "window, locked, secure, account and unknown ones are passed over")
+    combat = true
+    Paste("EFCV1 nameplateMaxDistance=20").onAccept()
+    combat = false
+    eq(cvars.nameplateMaxDistance[1], "60", "nothing in a fight")
+    cvars.gxMaximize[1], cvars.accountName[1], cvars.lastCharacterIndex[1] = "1", "", "0"
 end)
 
 check("anotherAddonsChange_isBlamedOnItsFolder", function()

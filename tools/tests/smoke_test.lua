@@ -76,7 +76,7 @@ else
     Check(provider ~= nil and provider.extension == "cvars" and provider.lowResults == true,
         "its rows, found by plain search")
     local rows = provider and provider.rows() or {}
-    Check(#rows == 2 and rows[1].resetAll and rows[2].name == "Auto Loot Default",
+    Check(#rows == 2 and rows[1].all and rows[2].name == "Auto Loot Default",
         "the reset-all row, then one row per variable, by its words")
     local row = rows[2]
     if mode == "oldapi" then
