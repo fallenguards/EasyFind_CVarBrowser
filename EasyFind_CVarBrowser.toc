@@ -2,7 +2,18 @@
 ## Title: EasyFind [CVar Browser]
 ## Notes: Find any of the game's console variables in EasyFind's search bar and change it on its row. Requires EasyFind.
 ## Author: justawower
-## Version: 0.1.1
+## Version: 0.2.0
+## X-EasyFind-News: 0.2.0 Type @cvar changed and click "Copy your changed CVars" to take them to another character or computer ;; Right-click a CVar you pasted to put its old value back
+## X-EasyFind-News-deDE: 0.2.0 Tippe @cvar changed und klicke auf "Deine geänderten CVars kopieren", um sie auf einen anderen Charakter oder Computer mitzunehmen ;; Rechtsklicke auf eine eingefügte CVar, um ihren alten Wert zurückzuholen
+## X-EasyFind-News-esES: 0.2.0 Escribe @cvar changed y haz clic en "Copiar tus CVars cambiadas" para llevarlas a otro personaje u ordenador ;; Haz clic derecho en una CVar pegada para recuperar su valor anterior
+## X-EasyFind-News-esMX: 0.2.0 Escribe @cvar changed y haz clic en "Copiar tus CVars cambiadas" para llevarlas a otro personaje o computadora ;; Haz clic derecho en una CVar pegada para recuperar su valor anterior
+## X-EasyFind-News-frFR: 0.2.0 Tapez @cvar changed et cliquez sur "Copier vos CVars modifiées" pour les emporter sur un autre personnage ou ordinateur ;; Faites un clic droit sur une CVar collée pour retrouver son ancienne valeur
+## X-EasyFind-News-itIT: 0.2.0 Scrivi @cvar changed e fai clic su "Copia le tue CVar modificate" per portarle su un altro personaggio o computer ;; Fai clic destro su una CVar incollata per ripristinare il valore precedente
+## X-EasyFind-News-koKR: 0.2.0 @cvar changed를 입력하고 "바꾼 CVar 복사" 항목을 클릭하면 다른 캐릭터나 컴퓨터로 옮길 수 있습니다 ;; 붙여넣은 CVar를 우클릭하면 이전 값으로 되돌릴 수 있습니다
+## X-EasyFind-News-ptBR: 0.2.0 Digite @cvar changed e clique em "Copiar suas CVars alteradas" para levá-las a outro personagem ou computador ;; Clique com o botão direito em uma CVar colada para voltar ao valor antigo
+## X-EasyFind-News-ruRU: 0.2.0 Введите @cvar changed и нажмите "Скопировать изменённые CVar", чтобы перенести их на другого персонажа или компьютер ;; Щелкните вставленную CVar правой кнопкой, чтобы вернуть прежнее значение
+## X-EasyFind-News-zhCN: 0.2.0 输入 @cvar changed 并点击"复制你改过的 CVar"，即可把它们带到另一个角色或电脑 ;; 右键点击粘贴过的 CVar 可恢复原来的值
+## X-EasyFind-News-zhTW: 0.2.0 輸入 @cvar changed 並點擊"複製你改過的 CVar"，即可把它們帶到另一個角色或電腦 ;; 右鍵點擊貼上過的 CVar 可恢復原來的值
 ## X-Curse-Project-ID: 1857612
 ## IconTexture: Interface\AddOns\EasyFind\textures\SpyglassMinimap
 ## Group: EasyFind

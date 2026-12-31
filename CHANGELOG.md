@@ -4,6 +4,14 @@ All notable changes to EasyFind: CVar Browser Extension are documented in this f
 
 ---
 
+## [0.2.0] - 2026-12-31
+
+### Added
+- **Copy your CVars**: type @cvar changed and click "Copy your changed CVars" for one line holding every CVar that is not at its default. On another character or computer, click "Paste copied CVars" and paste it there. It asks before it sets anything, and CVars that belong to one computer or account are left out. Needs EasyFind 5.14.0 or later
+- **Undo paste**: right-click a CVar you pasted to put its old value back
+
+---
+
 ## [0.1.1] - 2026-12-09
 
 ### Changed
